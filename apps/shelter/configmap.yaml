@@ -12,8 +12,9 @@ data:
   # plain-HTTP port-forward. Use "production" once TLS is in front of the app.
   APP_ENV: staging
   APP_DEBUG: "false"
-  # Matches the kubectl port-forward address used for testing.
-  APP_URL: http://localhost:8081
+  # The public address Azure gives the load balancer (see envs/platform in the
+  # infra repo). Only the owner's IP is allowed through. HTTP for now.
+  APP_URL: http://ws2-shelter-gi5l.malaysiawest.cloudapp.azure.com
   LOG_CHANNEL: stderr
   LOG_LEVEL: info
 
@@ -30,6 +31,9 @@ data:
   AZURE_STORAGE_ACCOUNT: stws2imgmywgi5l      # terraform output images_storage
   AZURE_STORAGE_CONTAINER: shelter-images
   MAIL_MAILER: log
+  # Payments are sandbox-only by design: the app itself hard-codes
+  # dev.toyyibpay.com for every call, so no setting here can reach the live service.
+  # The key and category (Key Vault) must be the sandbox ones.
   TOYYIBPAY_BASE_URL: https://dev.toyyibpay.com
 
   # Five connections -> three engines. Names match the app's config/database.php.

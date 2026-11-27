@@ -30,6 +30,10 @@ Argo CD then creates everything in `apps/shelter`. To deploy a new version, chan
 
 Animal and stray-report photos are stored in a private Azure Blob Storage container (no account keys, no public access). The pod's Workload Identity is the only thing allowed in, and the app streams each image to the browser through `/media/...`. The storage account is created by the Terraform in `ws2-azure-infra`; apply that before deploying this version.
 
+## Payments
+
+The ToyyibPay payment gateway is used in **sandbox mode only**: the app hard-codes `dev.toyyibpay.com`. Its key and category code are the sandbox ones. They live in Key Vault (`toyyibpay-key`, `toyyibpay-category`), are created by Terraform in the infra repo from a git-ignored `terraform.tfvars`, and reach the pod as `TOYYIBPAY_KEY` and `TOYYIBPAY_CATEGORY`. Nothing secret is in this repository. After adding or changing them, restart the pods once: `kubectl rollout restart deploy/shelter deploy/shelter-scheduler -n shelter`.
+
 ## First-time database setup
 
 Destructive: drops all tables in all five databases, then migrates and seeds.
@@ -41,6 +45,5 @@ kubectl logs -n shelter job/db-fresh-all -f
 
 ## Not set up yet
 
-- **ToyyibPay** key and category (payments): add them to Key Vault and list them in `secretproviderclass.yaml`.
 - **TLS and a hostname** for the public address.
 - **Nightly backup** (`db:backup`) needs `mysqldump` and `pg_dump`, which the image does not contain.
