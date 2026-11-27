@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: acrws2devmywgi5l.azurecr.io/shelter-app:v2
+          image: acrws2devmywgi5l.azurecr.io/shelter-app:v3
           ports:
             - name: fpm
               containerPort: 9000
@@ -56,7 +56,7 @@ spec:
               readOnly: true
 
         - name: web
-          image: acrws2devmywgi5l.azurecr.io/shelter-web:v2
+          image: acrws2devmywgi5l.azurecr.io/shelter-web:v3
           ports:
             - name: http
               containerPort: 8080

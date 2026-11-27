@@ -26,6 +26,10 @@ kubectl apply -f bootstrap/shelter-application.yaml     # once
 
 Argo CD then creates everything in `apps/shelter`. To deploy a new version, change the image tag in `deployment.yaml` and `scheduler.yaml`, and push.
 
+## Photos
+
+Animal and stray-report photos are stored in a private Azure Blob Storage container (no account keys, no public access). The pod's Workload Identity is the only thing allowed in, and the app streams each image to the browser through `/media/...`. The storage account is created by the Terraform in `ws2-azure-infra`; apply that before deploying this version.
+
 ## First-time database setup
 
 Destructive: drops all tables in all five databases, then migrates and seeds.
@@ -37,7 +41,6 @@ kubectl logs -n shelter job/db-fresh-all -f
 
 ## Not set up yet
 
-- **Cloudinary** (animal image uploads): add the credential to Key Vault, list it in `secretproviderclass.yaml`, then set `FILESYSTEM_DISK: cloudinary`. Until then uploads fail.
-- **ToyyibPay** key and category (payments): same approach.
+- **ToyyibPay** key and category (payments): add them to Key Vault and list them in `secretproviderclass.yaml`.
 - **TLS and a hostname** for the public address.
 - **Nightly backup** (`db:backup`) needs `mysqldump` and `pg_dump`, which the image does not contain.

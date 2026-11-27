@@ -7,7 +7,10 @@ metadata:
   namespace: shelter
 data:
   APP_NAME: ASW
-  APP_ENV: production
+  # Not "production" on purpose: in production the app forces https:// on every
+  # generated URL (it was written for a TLS-terminating proxy), which breaks a
+  # plain-HTTP port-forward. Use "production" once TLS is in front of the app.
+  APP_ENV: staging
   APP_DEBUG: "false"
   # Matches the kubectl port-forward address used for testing.
   APP_URL: http://localhost:8081
@@ -19,8 +22,13 @@ data:
   SESSION_DRIVER: file
   CACHE_STORE: file
   QUEUE_CONNECTION: sync
-  # Switch to "cloudinary" after adding the Cloudinary credentials (see README).
   FILESYSTEM_DISK: local
+  # Photos go to private Azure Blob Storage. There is no key: the pod's Workload
+  # Identity (see serviceaccount.yaml) is what Azure checks. The app serves the
+  # images to browsers itself (/media/...); browsers never contact storage.
+  IMAGES_DISK: images
+  AZURE_STORAGE_ACCOUNT: stws2imgmywgi5l      # terraform output images_storage
+  AZURE_STORAGE_CONTAINER: shelter-images
   MAIL_MAILER: log
   TOYYIBPAY_BASE_URL: https://dev.toyyibpay.com
 
