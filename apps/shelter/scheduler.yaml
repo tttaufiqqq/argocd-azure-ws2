@@ -1,0 +1,59 @@
+# Runs Laravel's scheduler (routes/console.php): database status every minute and
+# dashboard statistics every 5 minutes. Same image, different command.
+#
+# Known limitation: the nightly `db:backup` task needs mysqldump/pg_dump, which
+# are not in this image, so that one task will log an error at 02:00 UTC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shelter-scheduler
+  namespace: shelter
+  labels:
+    app: shelter-scheduler
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: shelter-scheduler
+  template:
+    metadata:
+      labels:
+        app: shelter-scheduler
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: shelter-app
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: scheduler
+          image: acrws2devmywgi5l.azurecr.io/shelter-app:v2
+          args: ["php", "artisan", "schedule:work"]
+          envFrom:
+            - configMapRef:
+                name: shelter-config
+            - secretRef:
+                name: shelter-secrets
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { memory: 192Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 82
+            runAsGroup: 82
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /mnt/secrets-store
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: shelter-keyvault

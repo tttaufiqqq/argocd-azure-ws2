@@ -1,0 +1,88 @@
+# The web tier: nginx and php-fpm in one pod, talking over localhost:9000.
+# One replica, Recreate strategy: the node has ~1.3 GiB free, so a rolling
+# update (old and new pod side by side) would not fit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shelter
+  namespace: shelter
+  labels:
+    app: shelter
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: shelter
+  template:
+    metadata:
+      labels:
+        app: shelter
+        azure.workload.identity/use: "true"   # lets the pod become its Azure identity
+    spec:
+      serviceAccountName: shelter-app
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: acrws2devmywgi5l.azurecr.io/shelter-app:v2
+          ports:
+            - name: fpm
+              containerPort: 9000
+          envFrom:
+            - configMapRef:
+                name: shelter-config
+            - secretRef:
+                name: shelter-secrets
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 82        # www-data in the image
+            runAsGroup: 82
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            tcpSocket: { port: 9000 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /mnt/secrets-store
+              readOnly: true
+
+        - name: web
+          image: acrws2devmywgi5l.azurecr.io/shelter-web:v2
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101       # nginx in the image
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:        # /up goes through PHP, so it proves both containers work
+            httpGet: { path: /up, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: shelter-keyvault

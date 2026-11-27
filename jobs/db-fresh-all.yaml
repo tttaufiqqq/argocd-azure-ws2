@@ -1,0 +1,58 @@
+# MANUAL, ONE-OFF, DESTRUCTIVE. Argo CD does not watch this folder.
+#
+# `db:fresh-all --seed --force` DROPS EVERY TABLE in all five databases, then
+# migrates and seeds them. Use it for the first install or a deliberate reset,
+# never as part of a normal deploy.
+#
+#   kubectl apply -f jobs/db-fresh-all.yaml
+#   kubectl logs -n shelter job/db-fresh-all -f
+#   kubectl delete -n shelter job/db-fresh-all
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-fresh-all
+  namespace: shelter
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: db-fresh-all
+        azure.workload.identity/use: "true"
+    spec:
+      restartPolicy: Never
+      serviceAccountName: shelter-app
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: acrws2devmywgi5l.azurecr.io/shelter-app:v2
+          args: ["php", "artisan", "db:fresh-all", "--seed", "--force"]
+          envFrom:
+            - configMapRef:
+                name: shelter-config
+            - secretRef:
+                name: shelter-secrets
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 82
+            runAsGroup: 82
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /mnt/secrets-store
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: shelter-keyvault

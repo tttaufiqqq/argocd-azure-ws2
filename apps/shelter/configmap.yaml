@@ -1,0 +1,58 @@
+# Non-secret settings only. Passwords and the app key come from Key Vault
+# (see secretproviderclass.yaml). This repository is public.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shelter-config
+  namespace: shelter
+data:
+  APP_NAME: ASW
+  APP_ENV: production
+  APP_DEBUG: "false"
+  # Matches the kubectl port-forward address used for testing.
+  APP_URL: http://localhost:8081
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+
+  # Same defaults as a working local setup: file sessions and cache, nothing queued.
+  DB_CONNECTION: users
+  SESSION_DRIVER: file
+  CACHE_STORE: file
+  QUEUE_CONNECTION: sync
+  # Switch to "cloudinary" after adding the Cloudinary credentials (see README).
+  FILESYSTEM_DISK: local
+  MAIL_MAILER: log
+  TOYYIBPAY_BASE_URL: https://dev.toyyibpay.com
+
+  # Five connections -> three engines. Names match the app's config/database.php.
+  # DB1 reporting
+  DB1_HOST: mysql-ws2-dev-myw-gi5l.mysql.database.azure.com
+  DB1_PORT: "3306"
+  DB1_DATABASE: reporting
+  DB1_USERNAME: ws2admin
+  # DB2 shelter
+  DB2_HOST: mysql-ws2-dev-myw-gi5l.mysql.database.azure.com
+  DB2_PORT: "3306"
+  DB2_DATABASE: shelter
+  DB2_USERNAME: ws2admin
+  # DB3 animals
+  DB3_HOST: mysql-ws2-dev-myw-gi5l.mysql.database.azure.com
+  DB3_PORT: "3306"
+  DB3_DATABASE: animals
+  DB3_USERNAME: ws2admin
+  # DB4 booking (MariaDB VM, no TLS)
+  DB4_HOST: 10.20.5.4
+  DB4_PORT: "3306"
+  DB4_DATABASE: booking
+  DB4_USERNAME: booking_app
+  # DB5 users (PostgreSQL)
+  DB5_HOST: psql-ws2-dev-myw-gi5l.postgres.database.azure.com
+  DB5_PORT: "5432"
+  DB5_DATABASE: users
+  DB5_USERNAME: ws2admin
+
+  # Azure MySQL requires TLS. The system CA bundle in the image already contains
+  # the roots that sign Azure's certificates. Not set for DB4 or DB5.
+  DB1_SSL_CA: /etc/ssl/certs/ca-certificates.crt
+  DB2_SSL_CA: /etc/ssl/certs/ca-certificates.crt
+  DB3_SSL_CA: /etc/ssl/certs/ca-certificates.crt

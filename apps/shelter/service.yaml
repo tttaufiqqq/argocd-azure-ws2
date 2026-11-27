@@ -1,0 +1,20 @@
+# Internal only: no public address. Reach the app from your PC with
+#   kubectl port-forward -n shelter svc/shelter-web 8081:80
+# and open http://localhost:8081
+#
+# A public load balancer (with TLS and a hostname) is a later step. It is kept
+# out of this public repository on purpose, because it would need an allow-list
+# of client addresses.
+apiVersion: v1
+kind: Service
+metadata:
+  name: shelter-web
+  namespace: shelter
+spec:
+  type: ClusterIP
+  selector:
+    app: shelter
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
