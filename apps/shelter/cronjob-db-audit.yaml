@@ -1,0 +1,68 @@
+# Nightly reconciliation: counts rows whose logical (cross-database) foreign key points at
+# something that no longer exists (docs/04-foreign-keys.md in the app repo).
+#
+# It exists because the audit that ships with the app only ran inside `db:backup`, which needs
+# mysqldump and pg_dump. They are not in this image, so on Kubernetes the audit never ran.
+# `db:audit-orphans` is the audit on its own.
+#
+# The Job fails (exit 1) when it finds an orphan and (exit 2) when a database was unreachable, so a
+# problem shows up as a failed Job instead of a line in a log nobody reads.
+#
+#   kubectl get cronjob,jobs -n shelter
+#   kubectl logs -n shelter job/<name>
+#   kubectl create job --from=cronjob/shelter-db-audit audit-now -n shelter     # run it now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: shelter-db-audit
+  namespace: shelter
+spec:
+  schedule: "0 18 * * *" # 18:00 UTC = 02:00 in Malaysia
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: shelter-db-audit
+            azure.workload.identity/use: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: shelter-app
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: audit
+              image: acrws2devmyw2jyj.azurecr.io/shelter-app:v5
+              args: ["php", "artisan", "db:audit-orphans"]
+              envFrom:
+                - configMapRef:
+                    name: shelter-config
+                - secretRef:
+                    name: shelter-secrets
+              resources:
+                requests: { cpu: 25m, memory: 32Mi }
+                limits: { memory: 256Mi }
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 82
+                runAsGroup: 82
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: secrets-store
+                  mountPath: /mnt/secrets-store
+                  readOnly: true
+          volumes:
+            - name: secrets-store
+              csi:
+                driver: secrets-store.csi.k8s.io
+                readOnly: true
+                volumeAttributes:
+                  secretProviderClass: shelter-keyvault

@@ -14,7 +14,7 @@ data:
   APP_DEBUG: "false"
   # The public address Azure gives the load balancer (see envs/platform in the
   # infra repo). Only the owner's IP is allowed through. HTTP for now.
-  APP_URL: https://ws2-shelter-rmgn.malaysiawest.cloudapp.azure.com
+  APP_URL: https://ws2-shelter-2jyj.malaysiawest.cloudapp.azure.com
   LOG_CHANNEL: stderr
   LOG_LEVEL: info
 
@@ -28,7 +28,7 @@ data:
   # Identity (see serviceaccount.yaml) is what Azure checks. The app serves the
   # images to browsers itself (/media/...); browsers never contact storage.
   IMAGES_DISK: images
-  AZURE_STORAGE_ACCOUNT: stws2imgmywrmgn      # terraform output images_storage
+  AZURE_STORAGE_ACCOUNT: stws2imgmyw2jyj      # terraform output images_storage
   AZURE_STORAGE_CONTAINER: shelter-images
   MAIL_MAILER: log
   # Payments are sandbox-only by design: the app itself hard-codes
@@ -38,17 +38,17 @@ data:
 
   # Five connections -> three engines. Names match the app's config/database.php.
   # DB1 reporting
-  DB1_HOST: mysql-ws2-dev-myw-rmgn.mysql.database.azure.com
+  DB1_HOST: mysql-ws2-dev-myw-2jyj.mysql.database.azure.com
   DB1_PORT: "3306"
   DB1_DATABASE: reporting
   DB1_USERNAME: ws2admin
   # DB2 shelter
-  DB2_HOST: mysql-ws2-dev-myw-rmgn.mysql.database.azure.com
+  DB2_HOST: mysql-ws2-dev-myw-2jyj.mysql.database.azure.com
   DB2_PORT: "3306"
   DB2_DATABASE: shelter
   DB2_USERNAME: ws2admin
   # DB3 animals
-  DB3_HOST: mysql-ws2-dev-myw-rmgn.mysql.database.azure.com
+  DB3_HOST: mysql-ws2-dev-myw-2jyj.mysql.database.azure.com
   DB3_PORT: "3306"
   DB3_DATABASE: animals
   DB3_USERNAME: ws2admin
@@ -58,7 +58,7 @@ data:
   DB4_DATABASE: booking
   DB4_USERNAME: booking_app
   # DB5 users (PostgreSQL)
-  DB5_HOST: psql-ws2-dev-myw-rmgn.postgres.database.azure.com
+  DB5_HOST: psql-ws2-dev-myw-2jyj.postgres.database.azure.com
   DB5_PORT: "5432"
   DB5_DATABASE: users
   DB5_USERNAME: ws2admin
