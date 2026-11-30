@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: acrws2devmyw2jyj.azurecr.io/shelter-app:v5
+          image: acrws2devmyw2jyj.azurecr.io/shelter-app:v6
           args: ["php", "artisan", "db:fresh-all", "--seed", "--force"]
           envFrom:
             - configMapRef:
