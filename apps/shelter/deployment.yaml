@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: acrws2devmyw2jyj.azurecr.io/shelter-app:v6
+          image: acrws2devmyw2jyj.azurecr.io/shelter-app:v5
           ports:
             - name: fpm
               containerPort: 9000
